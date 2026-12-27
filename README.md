@@ -1,4 +1,4 @@
-# ImmortalWrt-Security-Fix v1.0.0
+# ImmortalWrt-Security-Fix v1.0.1
 
 为红米 AX6000（OpenWrt U-Boot layout）上的 ImmortalWrt 24.10.7 提供 uhttpd 安全修复 IPK。无需升级为 25.12，也不混装其他发行版的 APK。
 
@@ -22,7 +22,7 @@
 
 1. 打开本仓库 **Actions → Build AX6000 uhttpd security IPKs (24.10.7) → Run workflow**。
 2. 等待所有步骤成功。只下载成功运行的 Artifacts。
-3. 下载 `ImmortalWrt-24.10.7-AX6000-uhttpd-fix-v1.0.0`。
+3. 下载 `ImmortalWrt-24.10.7-AX6000-uhttpd-fix-v1.0.1`。
 4. 解压，阅读 [INSTALL.md](INSTALL.md)，先执行预检。**不要使用失败或未完成的编译产物。**
 
 GitHub Actions 推送相关文件时也会自动触发。Windows WSL2 x86_64/Linux 用户可在安装 workflow 中列出的依赖后执行 `bash scripts/build.sh`。

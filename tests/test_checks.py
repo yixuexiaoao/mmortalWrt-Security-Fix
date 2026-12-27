@@ -32,6 +32,7 @@ class Checks(unittest.TestCase):
         a="diff --git a/test.c b/test.c\n--- a/test.c\n+++ b/test.c\n@@ -1,2 +1,2 @@\n context\n-old\n+new\n-- \n2.0\n"
         b=a.replace("context","different").replace("-1,2 +1,2","-25,2 +25,2")
         self.assertEqual(edits(a), edits(b))
+        self.assertEqual(edits(a), edits(b.split("\n",1)[1]))
         self.assertNotEqual(edits(a),edits(b.replace("+new","+other")))
         with self.assertRaises(ValueError): edits(a.replace("+new\n",""))
 

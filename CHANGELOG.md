@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+- 兼容原版 Quilt 补丁与 Git diff 文件头，保留逐项比对与祖先检查。
+- 增加 Quilt 格式回归测试。
+
 ## 1.0.0
 - 固定 ImmortalWrt 24.10.7 AX6000 SDK 与基础源码。
 - 使用官方 uhttpd 修复提交 93b05e0b，实现针对 GHSA-788h-w5m4-j5xv 的升级。

@@ -32,7 +32,7 @@ jobs:
       - name: Upload verified package bundle
         uses: actions/upload-artifact@v4
         with:
-          name: ImmortalWrt-24.10.7-AX6000-uhttpd-fix-v1.0.0
+          name: ImmortalWrt-24.10.7-AX6000-uhttpd-fix-v1.0.1
           path: dist/
           if-no-files-found: error
           retention-days: 30

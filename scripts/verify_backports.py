@@ -5,11 +5,13 @@ import subprocess
 import sys
 
 HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
-HEADER = re.compile(r"^diff --git a/(\S+) b/(\S+)$")
+OLD_FILE = re.compile(r"^--- a/(\S+)(?:\s.*)?$")
+NEW_FILE = re.compile(r"^\+\+\+ b/(\S+)(?:\s.*)?$")
 
 def edits(text):
     result = {}
     path = None
+    old_path = None
     old = new = 0
     for line in text.splitlines():
         if old or new:
@@ -31,12 +33,21 @@ def edits(text):
             if old < 0 or new < 0:
                 raise ValueError("Hunk line count mismatch")
             continue
-        m = HEADER.match(line)
+        # Quilt format strips "diff --git"; both it and git show retain
+        # the unified --- a/file and +++ b/file headers.
+        m = OLD_FILE.match(line)
         if m:
-            if m[1] != m[2] or m[2] in result:
+            old_path = m[1]
+            path = None
+            continue
+        m = NEW_FILE.match(line)
+        if m:
+            if old_path != m[1] or m[1] in result:
                 raise ValueError("Unexpected rename or duplicate file")
-            path = m[2]
+            path = m[1]
             result[path] = []
+            old_path = None
+            continue
         m = HUNK.match(line)
         if m:
             if path is None:

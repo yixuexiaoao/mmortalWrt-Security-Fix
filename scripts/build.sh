@@ -114,7 +114,7 @@ python3 "$ROOT/scripts/verify_ipks.py" "$DIST" | tee "$DIST/verified-packages.tx
 cp "$ROOT"/router/*.sh "$DIST/"
 cp "$ROOT/INSTALL.md" "$DIST/"
 cat > "$DIST/build-info.txt" <<INFO
-Project-Version: 1.0.0
+Project-Version: 1.0.1
 Firmware-Revision: $REVISION
 SDK-Filename: $sdk_file
 SDK-SHA256: $sdk_hash
