@@ -1,6 +1,6 @@
 # 安装、验证与回滚
 
-**仅限** ImmortalWrt 24.10.7 r34055-54f94ca5b1e3、内核 6.6.159 的红米 AX6000 U-Boot 布局。请确保物理接触路由器、有线连接和独立 SSH 会话；不要用 LuCI 网页终端执行。
+**仅限** ImmortalWrt 24.10.7 r34055-54f94ca5b1e3、内核 6.6.159 的红米 AX6000 U-Boot 布局或 Redmi AX6 stock 布局。两者必须使用各自的 artifact，不得混用。请确保物理接触路由器、有线连接和独立 SSH 会话；不要用 LuCI 网页终端执行。
 
 ## 1. 备份
 
@@ -17,12 +17,12 @@ ls -l
 
 ## 2. 上传成功编译的 artifact
 
-解压 GitHub Actions artifact，将其全部文件上传至路由器，例如 `/tmp/uhttpd-fix`，保持独立目录，不要混入其他 IPK。
+下载与设备完全对应的 GitHub Actions artifact（AX6000 或 AX6），解压后将其全部文件上传至路由器，例如 `/tmp/uhttpd-fix`，保持独立目录，不要混入其他 IPK。
 ```sh
 cd /tmp/uhttpd-fix
 sh install.sh --check
 ```
-预检仅验证设备、包、校验值及 opkg 预演，不执行软件包安装。如果预检报错请停止，不要使用 --force-depends 或 --force-architecture。
+预检仅验证设备、包、校验值及 opkg 预演，不执行软件包安装。旧版 v1.0.1 的 AX6000 已修复用户无需重复安装。若预检报错请停止，不要使用 --force-depends 或 --force-architecture。
 
 ## 3. 执行修复
 
@@ -40,11 +40,21 @@ HTTPS 自签名证书可能使 wget 预检失败；如无可靠 URL，可留空�
 
 ## 4. 验证
 
+在安装时使用的同一个 v1.1.0 修复包目录中运行只读校验：
+
+```sh
+sh verify.sh
+```
+
+脚本验证包版本、实际文件 SHA256、运行进程以及 ubus 模块加载情况。不要使用不同版本或不同设备 artifact 验证已安装的文件。若已用 v1.0.1 修复 AX6000，只需继续手动检查：
+
 ```sh
 opkg status uhttpd uhttpd-mod-ubus
 pidof uhttpd
 logread | grep -i uhttpd | tail -n 30
 ```
+遇到 `resolve_conffiles` 提示时，opkg 会保留原配置并另存新配置为 `/etc/config/uhttpd-opkg`；脚本会恢复原配置。这不等同于升级失败。
+
 两个软件包均应显示 `2026.11.05~93b05e0b-r1`。浏览器登录 LuCI，确认系统页面、OpenClash、ZeroTier、DNS 和转发功能正常。服务未运行时，进程验证不适用；仅从可信网络恢复使用。
 
 ## 5. 回滚

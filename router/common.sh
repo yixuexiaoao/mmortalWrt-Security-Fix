@@ -1,13 +1,17 @@
 #!/bin/sh
-# Shared helpers for AX6000 OpenWrt U-Boot layout, exact firmware release only.
+# Shared helpers for the specific device profile and exact firmware release.
 OLD_VERSION='2025.07.06~7e64e8ba-r5'
 NEW_VERSION='2026.11.05~93b05e0b-r1'
-ARCH='aarch64_cortex-a53'
 REVISION='r34055-54f94ca5b1e3'
-BOARD='xiaomi,redmi-router-ax6000-ubootmod'
 BACKUP_ROOT='/root/uhttpd-security-backups'
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
+[ -f "$HERE/device-profile.sh" ] || die "缺少设备配置文件，请完整解压对应设备的编译包。"
+. "$HERE/device-profile.sh"
+case "$PROFILE:$BOARD:$TARGET:$ARCH" in
+  ax6000:xiaomi,redmi-router-ax6000-ubootmod:mediatek/filogic:aarch64_cortex-a53|ax6:redmi,ax6-stock:qualcommax/ipq807x:aarch64_cortex-a53) ;;
+  *) die "未知或不匹配的设备配置。";;
+esac
 need() { command -v "$1" >/dev/null 2>&1 || die "缺少命令：$1"; }
 check_router() {
   [ "$(id -u)" = 0 ] || die "请通过 root SSH 登录。"
@@ -17,7 +21,7 @@ check_router() {
   [ "$(printf '%s' "$board_json" | jsonfilter -e '@.release.distribution')" = ImmortalWrt ] || die "不是 ImmortalWrt。"
   [ "$(printf '%s' "$board_json" | jsonfilter -e '@.release.version')" = 24.10.7 ] || die "固件版本不匹配。"
   [ "$(printf '%s' "$board_json" | jsonfilter -e '@.release.revision')" = "$REVISION" ] || die "固件提交不匹配。"
-  [ "$(printf '%s' "$board_json" | jsonfilter -e '@.release.target')" = mediatek/filogic ] || die "硬件平台不匹配。"
+  [ "$(printf '%s' "$board_json" | jsonfilter -e '@.release.target')" = "$TARGET" ] || die "硬件平台不匹配。"
   [ "$(uname -r)" = 6.6.159 ] && [ "$(uname -m)" = aarch64 ] || die "内核或架构不匹配。"
   extra="$(opkg list-installed | awk '$1 ~ /^uhttpd-mod-/ && $1 != "uhttpd-mod-ubus" {print $1}')"
   [ -z "$extra" ] || die "检测到未包含在本次升级中的 uhttpd 模块：$extra，禁止混装。"

@@ -1,0 +1,5 @@
+PROFILE='ax6000'
+DEVICE_LABEL='AX6000'
+BOARD='xiaomi,redmi-router-ax6000-ubootmod'
+TARGET='mediatek/filogic'
+ARCH='aarch64_cortex-a53'

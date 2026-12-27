@@ -1,4 +1,4 @@
-name: Build AX6000 uhttpd security IPKs (24.10.7)
+name: Build uhttpd security IPKs (24.10.7)
 on:
   workflow_dispatch:
   push:
@@ -13,6 +13,17 @@ permissions:
   contents: read
 jobs:
   build:
+    name: Build ${{ matrix.device.label }} (${{ matrix.device.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        device:
+          - profile: ax6000
+            label: AX6000
+            target: mediatek/filogic
+          - profile: ax6
+            label: AX6
+            target: qualcommax/ipq807x
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
@@ -25,14 +36,14 @@ jobs:
       - name: Verify project scripts
         run: |
           bash -n scripts/build.sh
-          for script in router/*.sh; do sh -n "$script"; done
+          for script in router/*.sh router/profiles/*.sh; do sh -n "$script"; done
           python3 -m unittest discover -s tests -v
       - name: Build using release SDK
-        run: bash scripts/build.sh
+        run: bash scripts/build.sh "${{ matrix.device.profile }}"
       - name: Upload verified package bundle
         uses: actions/upload-artifact@v4
         with:
-          name: ImmortalWrt-24.10.7-AX6000-uhttpd-fix-v1.0.1
+          name: ImmortalWrt-24.10.7-${{ matrix.device.label }}-uhttpd-fix-v1.1.0
           path: dist/
           if-no-files-found: error
           retention-days: 30

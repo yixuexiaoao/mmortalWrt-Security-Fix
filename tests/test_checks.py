@@ -1,6 +1,9 @@
 import io
 import pathlib
 import sys
+import subprocess
+import os
+import shutil
 import tarfile
 import tempfile
 import unittest
@@ -27,6 +30,53 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError): select(line+"\n"+line)
         with self.assertRaises(ValueError): select(line.replace("24.10.7","25.12.2"))
         with self.assertRaises(ValueError): select(line.replace("x86_64","aarch64"))
+
+    def test_sdk_ax6(self):
+        ax6="immortalwrt-sdk-24.10.7-qualcommax-ipq807x_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+        ax6000=ax6.replace("qualcommax-ipq807x","mediatek-filogic")
+        idx="a"*64+" *"+ax6+"\n"+"b"*64+" *"+ax6000
+        self.assertEqual(select(idx,target="qualcommax/ipq807x"),("a"*64,ax6))
+        self.assertEqual(select(idx,target="mediatek/filogic"),("b"*64,ax6000))
+        with self.assertRaises(ValueError): select("b"*64+" *"+ax6000,target="qualcommax/ipq807x")
+        with self.assertRaises(ValueError): select(idx,target="qualcommax/ipq60xx")
+
+    def test_device_profile(self):
+        root=pathlib.Path(__file__).resolve().parents[1]
+        mocks = r"""
+id() { echo 0; }
+ubus() { echo '{}'; }
+jsonfilter() {
+  cat >/dev/null
+  case "$2" in
+    '@.board_name') echo "$MOCK_BOARD";;
+    '@.release.distribution') echo ImmortalWrt;;
+    '@.release.version') echo 24.10.7;;
+    '@.release.revision') echo "$MOCK_REVISION";;
+    '@.release.target') echo "$MOCK_TARGET";;
+  esac
+}
+uname() { case "$1" in -r) echo 6.6.159;; -m) echo aarch64;; esac; }
+opkg() { echo "uhttpd-mod-ubus - 2025.07.06~7e64e8ba-r5"; }
+pidof() { :; }
+wget() { :; }
+sha256sum() { :; }
+. "$HERE/common.sh"
+check_router
+"""
+        profiles={
+            "ax6000":("xiaomi,redmi-router-ax6000-ubootmod","mediatek/filogic"),
+            "ax6":("redmi,ax6-stock","qualcommax/ipq807x"),
+        }
+        with tempfile.TemporaryDirectory() as td:
+            shutil.copy(root/"router/common.sh",td)
+            for profile,(board,target) in profiles.items():
+                shutil.copy(root/"router/profiles"/(profile+".sh"), pathlib.Path(td)/"device-profile.sh")
+                for other,(b,t) in profiles.items():
+                    env=dict(os.environ,HERE=td,MOCK_BOARD=b,MOCK_TARGET=t,MOCK_REVISION="r34055-54f94ca5b1e3")
+                    run=subprocess.run(["sh","-ec",mocks],env=env,capture_output=True,text=True)
+                    self.assertEqual(run.returncode==0,other==profile,run.stdout+run.stderr)
+                env=dict(os.environ,HERE=td,MOCK_BOARD=board,MOCK_TARGET=target,MOCK_REVISION="r-incorrect")
+                self.assertNotEqual(subprocess.run(["sh","-ec",mocks],env=env,capture_output=True).returncode,0)
 
     def test_backport_edits(self):
         a="diff --git a/test.c b/test.c\n--- a/test.c\n+++ b/test.c\n@@ -1,2 +1,2 @@\n context\n-old\n+new\n-- \n2.0\n"

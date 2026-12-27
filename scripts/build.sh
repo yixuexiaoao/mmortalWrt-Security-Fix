@@ -13,7 +13,11 @@ FIX_SOURCE=93b05e0b65d91c23c5aa8fdde378df1f174ec71d
 FIX_DATE=2026-11-05
 FIX_HASH=8305c6d4c63aa3c8f6471c55256a378dd9ee3b2898e0b3c096540ba4ec23f2db
 FIX_VERSION='2026.11.05~93b05e0b-r1'
-ARCH=aarch64_cortex-a53
+profile="${1:-ax6000}"
+[[ "$#" -le 1 ]] || { echo "Usage: bash scripts/build.sh [ax6000|ax6]" >&2; exit 2; }
+case "$profile" in ax6000|ax6) ;; *) echo "Unsupported profile: $profile" >&2; exit 2;; esac
+source "$ROOT/router/profiles/$profile.sh"
+[[ "$PROFILE" == "$profile" && "$ARCH" == aarch64_cortex-a53 ]] || exit 1
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 trap 'printf "Build stopped at line %s; no artifact should be installed.\n" "$LINENO" >&2' ERR
@@ -25,12 +29,12 @@ cd "$WORK"
 
 fetch() { curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 20 --max-time 900 "$1" -o "$2"; }
 # Never guess an SDK filename. Read and verify the release checksum index.
-official="https://downloads.immortalwrt.org/releases/$RELEASE/targets/mediatek/filogic"
-mirror="https://mirrors.vsean.net/openwrt/releases/$RELEASE/targets/mediatek/filogic"
+official="https://downloads.immortalwrt.org/releases/$RELEASE/targets/$TARGET"
+mirror="https://mirrors.vsean.net/openwrt/releases/$RELEASE/targets/$TARGET"
 # The official index is authoritative. Use the user's known mirror for bytes
 # only if the official checksum index is available.
 fetch "$official/sha256sums" sha256sums || fail "Official SHA256 index unavailable; try again later (no unverified fallback)."
-python3 "$ROOT/scripts/select_sdk.py" sha256sums > sdk.txt
+python3 "$ROOT/scripts/select_sdk.py" sha256sums --target "$TARGET" > sdk.txt
 read -r sdk_hash sdk_file < sdk.txt
 echo "SDK: $sdk_file, SHA256: $sdk_hash"
 if ! fetch "$official/$sdk_file" "$sdk_file"; then
@@ -40,7 +44,7 @@ printf '%s  %s\n' "$sdk_hash" "$sdk_file" | sha256sum -c -
 # Also check version.buildinfo against the authoritative index, when listed.
 if grep -Eq '[[:space:]]\*?version\.buildinfo$' sha256sums; then
   fetch "$official/version.buildinfo" version.buildinfo
-  python3 "$ROOT/scripts/select_sdk.py" sha256sums --buildinfo > buildinfo.sha256
+  python3 "$ROOT/scripts/select_sdk.py" sha256sums --target "$TARGET" --buildinfo > buildinfo.sha256
   sha256sum -c buildinfo.sha256
   grep -Fq "$REVISION" version.buildinfo || fail "Release version.buildinfo is not the expected router revision."
 fi
@@ -112,9 +116,10 @@ for pkg in uhttpd uhttpd-mod-ubus; do
 done
 python3 "$ROOT/scripts/verify_ipks.py" "$DIST" | tee "$DIST/verified-packages.txt"
 cp "$ROOT"/router/*.sh "$DIST/"
+cp "$ROOT/router/profiles/$profile.sh" "$DIST/device-profile.sh"
 cp "$ROOT/INSTALL.md" "$DIST/"
 cat > "$DIST/build-info.txt" <<INFO
-Project-Version: 1.0.1
+Project-Version: 1.1.0
 Firmware-Revision: $REVISION
 SDK-Filename: $sdk_file
 SDK-SHA256: $sdk_hash
@@ -123,7 +128,9 @@ Original-Source: $OLD_SOURCE
 Fixed-Source: $FIX_SOURCE
 Source-Mirror-Hash: $FIX_HASH
 Package-Version: $FIX_VERSION
-Target: mediatek/filogic
+Target: $TARGET
+Board: $BOARD
+Profile: $PROFILE
 Architecture: $ARCH
 Original-patches-verified-by-diff-and-upstream-ancestry: $patch_count
 Build-UTC: $(date -u +%FT%TZ)

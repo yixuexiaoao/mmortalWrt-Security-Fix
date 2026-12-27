@@ -1,0 +1,5 @@
+PROFILE='ax6'
+DEVICE_LABEL='AX6'
+BOARD='redmi,ax6-stock'
+TARGET='qualcommax/ipq807x'
+ARCH='aarch64_cortex-a53'
